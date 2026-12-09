@@ -87,6 +87,35 @@ describe('Task', function () {
         );
     });
 
+    it('Capture la sortie d\'une commande Klinge avec sendOutputTo et appendOutputTo', function () {
+        $baseDir = sys_get_temp_dir() . '/blitz_tasks_cmd_' . bin2hex(random_bytes(4));
+        $path    = $baseDir . '/tasks/command.log';
+
+        try {
+            $task1 = (new Task('command', 'tasks:test'))->sendOutputTo($path);
+            $res1  = $task1->run();
+
+            expect(is_string($res1))->toBeTruthy();
+            expect(str_contains($res1, 'La commande peut produire du texte.'))->toBeTruthy();
+            expect(str_contains(COH::buffer(), 'La commande peut produire du texte.'))->toBeTruthy();
+            expect(file_exists($path))->toBeTruthy();
+
+            $content1 = (string) file_get_contents($path);
+            expect(str_contains($content1, 'La commande peut produire du texte.'))->toBeTruthy();
+            expect(str_contains($content1, "\e["))->toBeFalsy();
+
+            $task2 = (new Task('command', 'tasks:test'))->appendOutputTo($path);
+            $task2->run();
+
+            $content2 = (string) file_get_contents($path);
+            expect(substr_count($content2, 'La commande peut produire du texte.'))->toBe(2);
+        } finally {
+            @unlink($path);
+            @rmdir($baseDir . '/tasks');
+            @rmdir($baseDir);
+        }
+    });
+
     it('shouldRun', function () {
         $task = (new Task('command', 'tasks:test'))->hourly();
 

@@ -10,6 +10,7 @@
  */
 
 use BlitzPHP\Tasks\Task;
+use BlitzPHP\Utilities\String\Stringable;
 
 use function Kahlan\expect;
 
@@ -71,6 +72,72 @@ describe('HookTrait', function () {
         expect(file_get_contents($path))->toBe('WorldHello');
 
         unlink($path);
+    });
+
+    it('sendOutputTo crée les dossiers parents manquants et supprime les séquences ANSI', function () {
+        $baseDir = sys_get_temp_dir() . '/blitz_tasks_hook_' . bin2hex(random_bytes(4));
+        $path    = $baseDir . '/nested/tasks/output.log';
+
+        try {
+            $task = new Task('closure', function () {
+                echo "\e[0;32mSuccès\e[0m\n";
+            });
+
+            $task->sendOutputTo($path);
+
+            ob_start();
+            $task->run();
+            ob_end_clean();
+
+            expect(file_exists($path))->toBeTruthy();
+            expect(file_get_contents($path))->toBe("Succès\n");
+        } finally {
+            @unlink($path);
+            @rmdir($baseDir . '/nested/tasks');
+            @rmdir($baseDir . '/nested');
+            @rmdir($baseDir);
+        }
+    });
+
+    it('appendOutputTo capture la sortie d\'une tâche shell', function () {
+        $path = sys_get_temp_dir() . '/blitz_tasks_shell_' . bin2hex(random_bytes(4)) . '.log';
+
+        try {
+            $task = new Task('shell', 'echo HelloShell');
+            $task->appendOutputTo($path);
+            $task->run();
+
+            expect(file_exists($path))->toBeTruthy();
+            expect(str_contains((string) file_get_contents($path), 'HelloShell'))->toBeTruthy();
+        } finally {
+            @unlink($path);
+        }
+    });
+
+    it('écrit le fichier de sortie avant l\'exécution des callbacks after/then', function () {
+        $path            = sys_get_temp_dir() . '/blitz_tasks_after_' . bin2hex(random_bytes(4)) . '.log';
+        $capturedInAfter = null;
+        $receivedOutput  = null;
+
+        try {
+            $task = new Task('closure', function () {
+                echo 'Contenu capturé';
+            });
+
+            $task->sendOutputTo($path)->then(function (Stringable $output) use ($path, &$capturedInAfter, &$receivedOutput) {
+                $capturedInAfter = is_file($path) ? file_get_contents($path) : null;
+                $receivedOutput  = (string) $output;
+            });
+
+            ob_start();
+            $task->run();
+            ob_end_clean();
+
+            expect($capturedInAfter)->toBe('Contenu capturé');
+            expect($receivedOutput)->toBe('Contenu capturé');
+        } finally {
+            @unlink($path);
+        }
     });
 
     it('onSuccess', function () {

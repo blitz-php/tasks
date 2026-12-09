@@ -19,6 +19,7 @@ use BlitzPHP\Utilities\Iterable\Arr;
 use BlitzPHP\Utilities\String\Stringable;
 use Closure;
 use LogicException;
+use stdClass;
 use Throwable;
 
 trait HooksTrait
@@ -179,15 +180,20 @@ trait HooksTrait
      */
     protected function process(ContainerInterface $container, string $method): mixed
     {
+        $streamCapture = $this->startStreamCapture();
         ob_start();
 
-        $result = $this->start($container, $method);
+        try {
+            try {
+                $result = $this->start($container, $method);
+            } finally {
+                $streamOutput = $this->stopStreamCapture($streamCapture);
+            }
 
-        $result = $this->finish($container, $result);
-
-        ob_end_flush();
-
-        return $result;
+            return $this->finish($container, $result, $streamOutput);
+        } finally {
+            ob_end_flush();
+        }
     }
 
     /**
@@ -233,15 +239,17 @@ trait HooksTrait
     /**
      * Marque l'execution de la tache comme terminée et lance les callbacks/nettoyages.
      */
-    protected function finish(ContainerInterface $container, mixed $result): mixed
+    protected function finish(ContainerInterface $container, mixed $result, string $streamOutput = ''): mixed
     {
-        try {
-            $output = $this->callAfterCallbacks($container, $result);
-        } finally {
-            if (isset($output) && $output !== '' && $this->location !== null) {
-                @file_put_contents($this->location, $output, $this->shouldAppendOutput ? FILE_APPEND : 0);
-            }
+        $output = $this->resolveOutput(ob_get_contents() ?: '', $streamOutput, $result);
+
+        if ($this->getType() === 'command' && $streamOutput !== '') {
+            $result = $streamOutput . (is_string($result) ? $result : '');
         }
+
+        $this->writeOutput($output);
+
+        $this->callAfterCallbacks($container, $result, $output);
 
         return $result;
     }
@@ -293,11 +301,12 @@ trait HooksTrait
     /**
      * Appelle tous les callbacks qui doivent être lancer "apres" l'exécution de la tâche.
      */
-    protected function callAfterCallbacks(ContainerInterface $container, mixed $result = null): string
+    protected function callAfterCallbacks(ContainerInterface $container, mixed $result = null, ?string $output = null): string
     {
         $parameters = ['result' => $result];
+        $output ??= ob_get_contents() ?: '';
 
-        if ('' !== $output = ob_get_contents() ?: '') {
+        if ($output !== '') {
             $parameters['output'] = new Stringable($output);
         }
 
@@ -306,6 +315,114 @@ trait HooksTrait
         }
 
         return $output;
+    }
+
+    /**
+     * Démarre la capture des flux de sortie CLI (STDOUT et STDERR).
+     *
+     * @return array{state: stdClass, filters: list<resource>}
+     */
+    protected function startStreamCapture(): array
+    {
+        if (! in_array(OutputStreamFilter::FILTER_NAME, stream_get_filters(), true)) {
+            stream_filter_register(OutputStreamFilter::FILTER_NAME, OutputStreamFilter::class);
+        }
+
+        $state         = new stdClass();
+        $state->buffer = '';
+        $filters       = [];
+
+        foreach (['STDOUT', 'STDERR'] as $constant) {
+            if (! defined($constant)) {
+                continue;
+            }
+
+            $stream = constant($constant);
+            if (! is_resource($stream)) {
+                continue;
+            }
+
+            $filter = @stream_filter_prepend($stream, OutputStreamFilter::FILTER_NAME, STREAM_FILTER_WRITE, $state);
+            if (is_resource($filter)) {
+                $filters[] = $filter;
+            }
+        }
+
+        return ['state' => $state, 'filters' => $filters];
+    }
+
+    /**
+     * Arrête la capture des flux de sortie CLI et retourne les données capturées.
+     *
+     * @param array{state: stdClass, filters: list<resource>} $capture
+     */
+    protected function stopStreamCapture(array $capture): string
+    {
+        foreach ($capture['filters'] as $filter) {
+            @stream_filter_remove($filter);
+        }
+
+        return is_string($capture['state']->buffer ?? null) ? $capture['state']->buffer : '';
+    }
+
+    /**
+     * Résout la sortie finale d'une tâche à partir du tampon PHP, des flux CLI et de sa valeur de retour.
+     */
+    protected function resolveOutput(string $bufferedOutput, string $streamOutput, mixed $result): string
+    {
+        $output = $bufferedOutput . $streamOutput;
+
+        switch ($this->getType()) {
+            case 'command':
+                if (is_string($result) && $result !== '') {
+                    $output .= $result;
+                }
+                break;
+
+            case 'shell':
+                if ($output === '' && is_array($result)) {
+                    $output = implode(PHP_EOL, array_map(
+                        static fn (mixed $line): string => is_scalar($line) ? (string) $line : '',
+                        $result,
+                    ));
+                }
+                break;
+
+            case 'url':
+                if ($output === '' && is_string($result)) {
+                    $output = $result;
+                }
+                break;
+        }
+
+        return $output;
+    }
+
+    /**
+     * Écrit la sortie dans le fichier cible en créant les répertoires parents si nécessaire.
+     */
+    protected function writeOutput(string $output): void
+    {
+        if ($output === '' || $this->location === null) {
+            return;
+        }
+
+        $dir = dirname($this->location);
+        if ($dir !== '' && ! is_dir($dir)) {
+            @mkdir($dir, 0o755, true);
+        }
+
+        $cleanOutput = $this->stripAnsi($output);
+
+        @file_put_contents($this->location, $cleanOutput, $this->shouldAppendOutput ? FILE_APPEND : 0);
+    }
+
+    /**
+     * Supprime les séquences d'échappement ANSI d'une chaîne.
+     */
+    protected function stripAnsi(string $text): string
+    {
+        return preg_replace('/\x1B\[[0-9;]*[A-Za-z]/', '', $text) ?? $text;
     }
 
     /**
