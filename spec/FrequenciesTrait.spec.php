@@ -364,4 +364,234 @@ describe('FrequenciesTrait', function () {
 
         $this->assertSame('0-30 10-12 * * *', $this->class->getExpression());
     });
+
+    it('testDailyAt', function () {
+        $this->class->dailyAt('4:08 pm');
+
+        $this->assertSame('08 16 * * *', $this->class->getExpression());
+    });
+
+    it('testMidnightAndNoon', function () {
+        $this->class->midnight();
+        $this->assertSame('0 0 * * *', $this->class->getExpression());
+
+        $this->class->noon();
+        $this->assertSame('00 12 * * *', $this->class->getExpression());
+    });
+
+    it('testTwiceDaily', function () {
+        $this->class->twiceDaily();
+        $this->assertSame('0 1,13 * * *', $this->class->getExpression());
+
+        $this->class->twiceDaily(2, 14);
+        $this->assertSame('0 2,14 * * *', $this->class->getExpression());
+    });
+
+    it('testTwiceDailyAt', function () {
+        $this->class->twiceDailyAt(2, 14, 15);
+
+        $this->assertSame('15 2,14 * * *', $this->class->getExpression());
+    });
+
+    it('testHourlyAt', function () {
+        $this->class->hourlyAt(15);
+        $this->assertSame('15 * * * *', $this->class->getExpression());
+
+        $this->class->hourlyAt('30');
+        $this->assertSame('30 * * * *', $this->class->getExpression());
+
+        $this->class->hourlyAt([15, 30, 45]);
+        $this->assertSame('15,30,45 * * * *', $this->class->getExpression());
+    });
+
+    it('testEveryEightHours', function () {
+        $this->class->everyEightHours();
+        $this->assertSame('0 */8 * * *', $this->class->getExpression());
+
+        $this->class->everyEightHours(15);
+        $this->assertSame('15 */8 * * *', $this->class->getExpression());
+    });
+
+    it('testEveryTwelveHours', function () {
+        $this->class->everyTwelveHours();
+        $this->assertSame('0 */12 * * *', $this->class->getExpression());
+
+        $this->class->everyTwelveHours(30);
+        $this->assertSame('30 */12 * * *', $this->class->getExpression());
+    });
+
+    it('testEveryEvenHour', function () {
+        $this->class->everyEvenHour();
+        $this->assertSame('0 */2 * * *', $this->class->getExpression());
+
+        $this->class->everyEvenHour(10);
+        $this->assertSame('10 */2 * * *', $this->class->getExpression());
+    });
+
+    it('testEveryTwentyMinutes', function () {
+        $this->class->everyTwentyMinutes();
+
+        $this->assertSame('*/20 * * * *', $this->class->getExpression());
+    });
+
+    it('testEveryOddMinute', function () {
+        $this->class->everyOddMinute();
+
+        $this->assertSame('1-59/2 * * * *', $this->class->getExpression());
+    });
+
+    it('testEveryDay', function () {
+        $this->class->everyDay();
+        $this->assertSame('0 0 * * *', $this->class->getExpression());
+
+        $this->class->everyDay(0);
+        $this->assertSame('0 0 * * *', $this->class->getExpression());
+
+        $this->class->everyDay(2);
+        $this->assertSame('0 0 */2 * *', $this->class->getExpression());
+
+        $this->class->everyDay(3, '4:08 pm');
+        $this->assertSame('08 16 */3 * *', $this->class->getExpression());
+    });
+
+    it('testEveryDayHelpers', function () {
+        $this->class->everyTwoDays();
+        $this->assertSame('0 0 */2 * *', $this->class->getExpression());
+
+        $this->class->everyThreeDays('08:30');
+        $this->assertSame('30 8 */3 * *', $this->class->getExpression());
+
+        $this->class->everyFourDays();
+        $this->assertSame('0 0 */4 * *', $this->class->getExpression());
+
+        $this->class->everyFiveDays();
+        $this->assertSame('0 0 */5 * *', $this->class->getExpression());
+
+        $this->class->everyTenDays('22:15');
+        $this->assertSame('15 22 */10 * *', $this->class->getExpression());
+
+        $this->class->everyFifteenDays();
+        $this->assertSame('0 0 */15 * *', $this->class->getExpression());
+
+        $this->class->everyOddDay();
+        $this->assertSame('0 0 1-31/2 * *', $this->class->getExpression());
+
+        $this->class->everyOddDay('07:45');
+        $this->assertSame('45 7 1-31/2 * *', $this->class->getExpression());
+    });
+
+    it('testBetweenDays', function () {
+        $this->class->betweenDays(1, 5);
+
+        $this->assertSame('* * * * 1-5', $this->class->getExpression());
+    });
+
+    it('testBetweenDaysOfMonth', function () {
+        $this->class->betweenDaysOfMonth(10, 20);
+
+        $this->assertSame('* * 10-20 * *', $this->class->getExpression());
+    });
+
+    it('testWeekly', function () {
+        $this->class->weekly();
+        $this->assertSame('0 0 * * 0', $this->class->getExpression());
+
+        $this->class->weekly('4:08 pm');
+        $this->assertSame('08 16 * * 0', $this->class->getExpression());
+    });
+
+    it('testWeeklyOn', function () {
+        $this->class->weeklyOn();
+        $this->assertSame('0 0 * * 0', $this->class->getExpression());
+
+        $this->class->weeklyOn(1);
+        $this->assertSame('0 0 * * 1', $this->class->getExpression());
+
+        $this->class->weeklyOn([1, 3, 5], '09:30');
+        $this->assertSame('30 9 * * 1,3,5', $this->class->getExpression());
+    });
+
+    it('testTwiceWeekly', function () {
+        $this->class->twiceWeekly();
+        $this->assertSame('0 0 * * 1,4', $this->class->getExpression());
+
+        $this->class->twiceWeekly(2, 5, '14:00');
+        $this->assertSame('00 14 * * 2,5', $this->class->getExpression());
+    });
+
+    it('testTwiceMonthly', function () {
+        $this->class->twiceMonthly();
+        $this->assertSame('0 0 1,16 * *', $this->class->getExpression());
+
+        $this->class->twiceMonthly(5, 20, '08:15');
+        $this->assertSame('15 8 5,20 * *', $this->class->getExpression());
+    });
+
+    it('testEveryMonthHelpers', function () {
+        $this->class->everyTwoMonths();
+        $this->assertSame('* * * */2 *', $this->class->getExpression());
+
+        $this->class->everyThreeMonths();
+        $this->assertSame('* * * */3 *', $this->class->getExpression());
+
+        $this->class->everyFourMonths();
+        $this->assertSame('* * * */4 *', $this->class->getExpression());
+
+        $this->class->everySixMonths();
+        $this->assertSame('* * * */6 *', $this->class->getExpression());
+    });
+
+    it('testMonthsWithSingleInt', function () {
+        $this->class->months(6);
+
+        $this->assertSame('* * * 6 *', $this->class->getExpression());
+    });
+
+    it('testBimonthly', function () {
+        $this->class->bimonthly();
+        $this->assertSame('0 0 1 */2 *', $this->class->getExpression());
+
+        $this->class->bimonthly('06:30');
+        $this->assertSame('30 6 1 */2 *', $this->class->getExpression());
+    });
+
+    it('testBimonthlyOn', function () {
+        $this->class->bimonthlyOn(15);
+        $this->assertSame('0 0 15 */2 *', $this->class->getExpression());
+
+        $this->class->bimonthlyOn(10, '18:45');
+        $this->assertSame('45 18 10 */2 *', $this->class->getExpression());
+    });
+
+    it('testTwiceYearly', function () {
+        $this->class->twiceYearly();
+        $this->assertSame('0 0 1 1,7 *', $this->class->getExpression());
+
+        $this->class->twiceYearly(3, 9, '11:20');
+        $this->assertSame('20 11 1 3,9 *', $this->class->getExpression());
+    });
+
+    it('testSemiAnnually', function () {
+        $this->class->semiAnnually();
+        $this->assertSame('0 0 1 1,7 *', $this->class->getExpression());
+
+        $this->class->semiAnnually('05:00');
+        $this->assertSame('00 5 1 1,7 *', $this->class->getExpression());
+    });
+
+    it('testAnnually', function () {
+        $this->class->annually();
+        $this->assertSame('0 0 1 1 *', $this->class->getExpression());
+
+        $this->class->annually('4:08 pm');
+        $this->assertSame('08 16 1 1 *', $this->class->getExpression());
+    });
+
+    it('testLastDayOfYear', function () {
+        $this->class->lastDayOfYear();
+        $this->assertSame('0 0 31 12 *', $this->class->getExpression());
+
+        $this->class->lastDayOfYear('23:59');
+        $this->assertSame('59 23 31 12 *', $this->class->getExpression());
+    });
 });

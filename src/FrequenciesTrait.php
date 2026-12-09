@@ -86,6 +86,49 @@ trait FrequenciesTrait
     }
 
     /**
+     * S'exécute tous les jours à l'heure indiquée
+     */
+    public function dailyAt(string $time): self
+    {
+        return $this->daily($time);
+    }
+
+    /**
+     * S'exécute tous les jours à minuit
+     */
+    public function midnight(): self
+    {
+        return $this->daily();
+    }
+
+    /**
+     * S'exécute tous les jours à midi
+     */
+    public function noon(): self
+    {
+        return $this->daily('12:00');
+    }
+
+    /**
+     * S'exécute deux fois par jour (par défaut à 01h00 et 13h00)
+     */
+    public function twiceDaily(int $first = 1, int $second = 13): self
+    {
+        return $this->twiceDailyAt($first, $second);
+    }
+
+    /**
+     * S'exécute deux fois par jour à des heures et une minute précises
+     */
+    public function twiceDailyAt(int $first = 1, int $second = 13, int $offset = 0): self
+    {
+        $this->expression['min']  = $offset;
+        $this->expression['hour'] = $first . ',' . $second;
+
+        return $this;
+    }
+
+    /**
      * S'execute entre une temps de debut et de fin
      */
     public function between(string $startTime, string $endTime): self
@@ -118,6 +161,20 @@ trait FrequenciesTrait
     public function hourly(?int $minute = null): self
     {
         return $this->everyHour(1, $minute ?? '00');
+    }
+
+    /**
+     * S'exécute toutes les heures à une ou plusieurs minutes précises
+     *
+     * @param int|list<int|string>|string $offset
+     */
+    public function hourlyAt(array|int|string $offset): self
+    {
+        if (is_array($offset)) {
+            $offset = implode(',', $offset);
+        }
+
+        return $this->everyHour(1, $offset);
     }
 
     /**
@@ -171,6 +228,30 @@ trait FrequenciesTrait
     public function everySixHours($minute = null): self
     {
         return $this->everyHour(6, $minute);
+    }
+
+    /**
+     * S'exécute toutes les 8 heures
+     */
+    public function everyEightHours(int|string|null $minute = null): self
+    {
+        return $this->everyHour(8, $minute);
+    }
+
+    /**
+     * S'exécute toutes les 12 heures
+     */
+    public function everyTwelveHours(int|string|null $minute = null): self
+    {
+        return $this->everyHour(12, $minute);
+    }
+
+    /**
+     * S'execute toutes les heures paires
+     */
+    public function everyEvenHour(int|string|null $minute = null): self
+    {
+        return $this->everyHour(2, $minute);
     }
 
     /**
@@ -273,11 +354,29 @@ trait FrequenciesTrait
     }
 
     /**
+     * S'execute toutes les 20 minutes
+     */
+    public function everyTwentyMinutes(): self
+    {
+        return $this->everyMinute(20);
+    }
+
+    /**
      * S'execute toutes les 30 minutes
      */
     public function everyThirtyMinutes(): self
     {
         return $this->everyMinute(30);
+    }
+
+    /**
+     * S'exécute toutes les minutes impaires
+     */
+    public function everyOddMinute(): self
+    {
+        $this->expression['min'] = '1-59/2';
+
+        return $this;
     }
 
     /**
@@ -302,6 +401,86 @@ trait FrequenciesTrait
         }
 
         $this->expression['min'] = implode(',', $minutes);
+
+        return $this;
+    }
+
+    /**
+     * S'exécute tous les jours ou tous les x jours à minuit, sauf si l'heure est transmise.
+     */
+    public function everyDay(int $day = 1, ?string $time = null): self
+    {
+        $this->daily($time);
+        $this->expression['dayOfMonth'] = ($day <= 1) ? '*' : '*/' . $day;
+
+        return $this;
+    }
+
+    /**
+     * S'exécute tous les 2 jours
+     */
+    public function everyTwoDays(?string $time = null): self
+    {
+        return $this->everyDay(2, $time);
+    }
+
+    /**
+     * S'exécute tous les 3 jours
+     */
+    public function everyThreeDays(?string $time = null): self
+    {
+        return $this->everyDay(3, $time);
+    }
+
+    /**
+     * S'exécute tous les 4 jours
+     */
+    public function everyFourDays(?string $time = null): self
+    {
+        return $this->everyDay(4, $time);
+    }
+
+    /**
+     * S'exécute tous les 5 jours
+     */
+    public function everyFiveDays(?string $time = null): self
+    {
+        return $this->everyDay(5, $time);
+    }
+
+    /**
+     * S'exécute tous les 10 jours
+     */
+    public function everyTenDays(?string $time = null): self
+    {
+        return $this->everyDay(10, $time);
+    }
+
+    /**
+     * S'exécute tous les 15 jours
+     */
+    public function everyFifteenDays(?string $time = null): self
+    {
+        return $this->everyDay(15, $time);
+    }
+
+    /**
+     * S'exécute tous les jours impairs du mois
+     */
+    public function everyOddDay(?string $time = null): self
+    {
+        $this->daily($time);
+        $this->expression['dayOfMonth'] = '1-31/2';
+
+        return $this;
+    }
+
+    /**
+     * S'execute dans une plage de jours de la semaine spécifiée
+     */
+    public function betweenDays(int $fromDay, int $toDay): self
+    {
+        $this->expression['dayOfWeek'] = $fromDay . '-' . $toDay;
 
         return $this;
     }
@@ -379,6 +558,34 @@ trait FrequenciesTrait
     }
 
     /**
+     * S'exécute chaque semaine le dimanche à minuit, sauf si l'heure est transmise.
+     */
+    public function weekly(?string $time = null): self
+    {
+        return $this->weeklyOn(Scheduler::SUNDAY, $time);
+    }
+
+    /**
+     * S'exécute chaque semaine à un ou plusieurs jours de la semaine et une heure donnés.
+     *
+     * @param int|list<int> $dayOfWeek [0 : Dimanche - 6 : Samedi]
+     */
+    public function weeklyOn(array|int $dayOfWeek = Scheduler::SUNDAY, ?string $time = null): self
+    {
+        $this->daily($time);
+
+        return $this->days($dayOfWeek);
+    }
+
+    /**
+     * S'exécute deux fois par semaine (par défaut le lundi et le jeudi)
+     */
+    public function twiceWeekly(int $first = Scheduler::MONDAY, int $second = Scheduler::THURSDAY, ?string $time = null): self
+    {
+        return $this->weeklyOn([$first, $second], $time);
+    }
+
+    /**
      * Devrait être exécuté le premier jour de chaque mois.
      */
     public function monthly(?string $time = null): self
@@ -402,6 +609,32 @@ trait FrequenciesTrait
         $this->expression['min']        = $min;
         $this->expression['hour']       = $hour;
         $this->expression['dayOfMonth'] = $dayOfMonth;
+
+        return $this;
+    }
+
+    /**
+     * S'exécute deux fois par mois (par défaut le 1er et le 16)
+     *
+     * @param int<1, 31> $first
+     * @param int<1, 31> $second
+     */
+    public function twiceMonthly(int $first = 1, int $second = 16, ?string $time = null): self
+    {
+        $this->daily($time);
+
+        return $this->daysOfMonth([$first, $second]);
+    }
+
+    /**
+     * S'execute sur une plage de jours du mois spécifiée
+     *
+     * @param int<1, 31> $fromDay
+     * @param int<1, 31> $toDay
+     */
+    public function betweenDaysOfMonth(int $fromDay, int $toDay): self
+    {
+        $this->expression['dayOfMonth'] = $fromDay . '-' . $toDay;
 
         return $this;
     }
@@ -445,6 +678,38 @@ trait FrequenciesTrait
     }
 
     /**
+     * S'exécute tous les 2 mois
+     */
+    public function everyTwoMonths(): self
+    {
+        return $this->everyMonth(2);
+    }
+
+    /**
+     * S'exécute tous les 3 mois
+     */
+    public function everyThreeMonths(): self
+    {
+        return $this->everyMonth(3);
+    }
+
+    /**
+     * S'exécute tous les 4 mois
+     */
+    public function everyFourMonths(): self
+    {
+        return $this->everyMonth(4);
+    }
+
+    /**
+     * S'exécute tous les 6 mois
+     */
+    public function everySixMonths(): self
+    {
+        return $this->everyMonth(6);
+    }
+
+    /**
      * S'execute sur une plage de mois spécifique
      *
      * @param int $from Mois [1-12]
@@ -460,13 +725,37 @@ trait FrequenciesTrait
     /**
      * S'execute a des mois specifiques
      *
-     * @param list<int> $months [1-12]
+     * @param int|list<int> $months [1-12]
      */
-    public function months(array $months = []): self
+    public function months(array|int $months = []): self
     {
+        if (! is_array($months)) {
+            $months = [$months];
+        }
+
         $this->expression['month'] = implode(',', $months);
 
         return $this;
+    }
+
+    /**
+     * S'exécute tous les deux mois le 1er, sauf si l'heure est transmise.
+     */
+    public function bimonthly(?string $time = null): self
+    {
+        return $this->bimonthlyOn(1, $time);
+    }
+
+    /**
+     * S'exécute tous les deux mois à un jour et une heure donnés.
+     *
+     * @param int<1, 31> $dayOfMonth
+     */
+    public function bimonthlyOn(int $dayOfMonth = 1, ?string $time = null): self
+    {
+        $this->monthlyOn($dayOfMonth, $time);
+
+        return $this->everyMonth(2);
     }
 
     /**
@@ -499,11 +788,40 @@ trait FrequenciesTrait
     }
 
     /**
+     * S'exécute deux fois par an (par défaut le 1er janvier et le 1er juillet)
+     *
+     * @param int<1, 12> $first
+     * @param int<1, 12> $second
+     */
+    public function twiceYearly(int $first = 1, int $second = 7, ?string $time = null): self
+    {
+        $this->monthlyOn(1, $time);
+
+        return $this->months([$first, $second]);
+    }
+
+    /**
+     * S'exécute deux fois par an (le 1er janvier et le 1er juillet)
+     */
+    public function semiAnnually(?string $time = null): self
+    {
+        return $this->twiceYearly(1, 7, $time);
+    }
+
+    /**
      * Devrait s'executer le premier jour de l'annee.
      */
     public function yearly(?string $time = null): self
     {
         return $this->yearlyOn(1, 1, $time);
+    }
+
+    /**
+     * Alias de yearly().
+     */
+    public function annually(?string $time = null): self
+    {
+        return $this->yearly($time);
     }
 
     /**
@@ -525,6 +843,14 @@ trait FrequenciesTrait
         $this->expression['month']      = $month;
 
         return $this;
+    }
+
+    /**
+     * S'exécute le dernier jour de l'année (31 décembre)
+     */
+    public function lastDayOfYear(?string $time = null): self
+    {
+        return $this->yearlyOn(12, 31, $time);
     }
 
     /**
