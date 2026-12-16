@@ -19,11 +19,11 @@
     "require": {
         "php": "^8.2",
         "ext-json": "*",
-        "blitz-php/parametres": "^1.4.0-rc"
+        "blitz-php/parametres": "^1.4"
     },
     "require-dev": {
         "blitz-php/coding-standard": "^1.6",
-        "blitz-php/framework": "^1.0.13-rc",
+        "blitz-php/framework": "^1.0",
         "blitz-php/http-client": "^0.0.2",
         "kahlan/kahlan": "^6.1",
         "phpstan/phpstan": "^2.3"
