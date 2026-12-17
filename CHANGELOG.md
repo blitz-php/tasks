@@ -2,6 +2,22 @@
 
 Toutes les modifications notables apportées à `tasks` seront documentées dans ce fichier.
 
+## 1.3.1 - 2026-12-17
+
+<!-- Release notes generated using configuration in .github/release.yml at 1.x -->
+### What's Changed
+
+#### Others (Only for checking. Remove this category)
+
+* docs: mise à jour du CHANGELOG pour 1.3.0 by @github-actions\[bot\] in https://github.com/blitz-php/tasks/pull/23
+* chore(testing): remplacement de kahlan par blitz-php/spec ^1.0 by @dimtrovich in https://github.com/blitz-php/tasks/pull/24
+
+### New Contributors
+
+* @github-actions\[bot\] made their first contribution in https://github.com/blitz-php/tasks/pull/23
+
+**Full Changelog**: https://github.com/blitz-php/tasks/compare/1.3.0...1.3.1
+
 ## 1.3.0 - 2026-12-16
 
 <!-- Release notes generated using configuration in .github/release.yml at 1.x -->
